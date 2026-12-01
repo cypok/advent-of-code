@@ -19,6 +19,9 @@ fun String.md5() = BigInteger(1, MessageDigest.getInstance("MD5").digest(toByteA
 
 // Inspired by Iterable.sumOf()
 inline fun <T> Iterable<T>.productOf(selector: (T) -> Long): Long =
+    asSequence().productOf(selector)
+
+inline fun <T> Sequence<T>.productOf(selector: (T) -> Long): Long =
     fold(1) { acc, x -> acc * selector(x) }
 
 fun <T> List<T>.split(separatorPredicate: (T) -> Boolean): Sequence<List<T>> = sequence {
