@@ -16,8 +16,10 @@ fun main() = runAoc {
     example { answer2(55); "groovyyoyo" }
     example { answer2(103); "roygbvroygbvroygbv" }
 
+    val PATTERN = "roygbv"
+
     fun colorAt(pos: Int): Char =
-        "roygbv".let { it[(pos + it.length) % it.length] }
+        PATTERN[pos.mod(PATTERN.length)]
 
     fun moveToColor(pos: Int, color: Char): Int {
         var nextPos = pos + 1
@@ -27,15 +29,24 @@ fun main() = runAoc {
         return nextPos
     }
 
-    solution1 {
+    fun interpret(program: List<Char>): Int {
         var pos = 0
-        for (c in lines.first()) {
+        for (c in program) {
             pos = moveToColor(pos, c)
         }
-        pos
+        return pos
     }
 
-    solution2 {
+    solution1 {
+        interpret(lines.first().toList())
+    }
+
+    solution2("smart") {
+        val colorPreference = (PATTERN.substring(1) + PATTERN[0]).withIndex().associate { it.value to -it.index }
+        interpret(lines.first().toList().sortedBy { colorPreference[it] })
+    }
+
+    solution2("straightforward") {
         var pos = 0
         val remainingColors = MultiSet(lines.first().toList())
         while (remainingColors.isNotEmpty()) {
