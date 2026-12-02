@@ -11,6 +11,7 @@ class MultiSet<E>() {
         data[elem] ?: 0
 
     fun add(elem: E, count: Long = 1L) {
+        require(count >= 0)
         data[elem] = Math.addExact(get(elem), count)
     }
 
@@ -18,8 +19,25 @@ class MultiSet<E>() {
         elems.forEach { add(it) }
     }
 
+    fun remove(elem: E, count: Long = 1L) {
+        require(count >= 0)
+        val old = get(elem)
+        val new = Math.subtractExact(old, count)
+        if (new <= 0) {
+            data.remove(elem)
+        } else {
+            data[elem] = new
+        }
+    }
+
+    operator fun contains(elem: E): Boolean =
+        data.contains(elem)
+
     val uniqueCount: Int
         get() = data.size
+
+    fun isEmpty() = data.isEmpty()
+    fun isNotEmpty() = data.isNotEmpty()
 
     data class ElementGrouped<E>(val elem: E, val count: Long)
 

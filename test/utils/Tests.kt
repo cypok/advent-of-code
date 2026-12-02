@@ -159,6 +159,35 @@ class Tests {
     }
 
     @Test
+    fun testMultiSetRemove() {
+        val set = multiSetOf(10, 20, 20, 30, 30, 30)
+        assertFalse(set.isEmpty())
+        assertEquals(3, set.uniqueCount)
+
+        set.remove(10)
+        assertEquals(0, set[10])
+
+        set.remove(10)
+        assertEquals(0, set[10])
+
+        assertEquals(2, set.uniqueCount)
+
+        assertEquals(2, set[20])
+        set.remove(20)
+        assertEquals(1, set[20])
+        set.remove(20)
+        assertEquals(0, set[20])
+
+        assertEquals(1, set.uniqueCount)
+
+        set.remove(30, 99)
+        assertEquals(0, set[30])
+
+        assertEquals(0, set.uniqueCount)
+        assertTrue(set.isEmpty())
+    }
+
+    @Test
     fun testWorkList() {
         val wl = WorkList(1, 2, 3)
         assertEquals(
