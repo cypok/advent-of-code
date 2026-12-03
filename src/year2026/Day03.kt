@@ -7,6 +7,16 @@ import utils.*
 
 fun main() = runAoc {
     example {
+        answer1(1)
+        answer2(1)
+        """
+            #.#
+            ...
+            #.#
+        """
+    }
+
+    example {
         answer1(5)
         answer2(6)
         """
@@ -65,21 +75,19 @@ fun main() = runAoc {
         for (l in 0 until map.width) {
             for (t in 0 until map.height) {
                 if (map[t, l] != '#') continue
-                for (r in 0 until map.width) {
-                    for (b in 0 until map.height) {
-                        if ((t == b && l == r) || map[b, r] != '#') continue
-                        if ((l + r + t + b) % 2 != 0) continue
-                        val p2i = ((t + b) - (l - r))/2
-                        val p4i = ((t + b) + (l - r))/2
-                        val p2j = ((l + r) + (t - b))/2
-                        val p4j = ((l + r) - (t - b))/2
-                        if (map.getOrNull(p2i, p2j) == '#' && map.getOrNull(p4i, p4j) == '#') {
+                for (r in l until map.width) {
+                    for (b in t+1 until map.height) {
+                        if (map[b, r] != '#') continue
+                        val di = (b - t)
+                        val dj = (r - l)
+                        if (map.getOrNull(t + dj, l - di) == '#' &&
+                            map.getOrNull(b + dj, r - di) == '#') {
                             count++
                         }
                     }
                 }
             }
         }
-        count/4
+        count
     }
 }
