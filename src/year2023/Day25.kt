@@ -67,81 +67,69 @@ fun main() = runAoc {
 private fun Pair<String, String>.sorted(): Pair<String, String> =
     if (first > second) second to first else this
 
-private class Graph<V> {
-    val vertices = mutableSetOf<V>()
-    val edges = mutableMapOf<V, MutableSet<V>>()
+private inline fun <V, S, T> Graph<V>.traverse(
+    initState: S,
+    nextState: (S, V) -> S,
+    nodeFromState: (S) -> V,
+    finish: Pair<V, (S) -> T>?,
+    onEnd: (Set<V>) -> T
+): T {
+    val visited = mutableSetOf<V>()
+    val next = ArrayDeque<S>()
+    next += initState
 
-    fun addEdge(src: V, dst: V) {
-        vertices += src
-        vertices += dst
-        edges.getOrPut(src) { mutableSetOf() } += dst
-        edges.getOrPut(dst) { mutableSetOf() } += src
-    }
+    while (next.isNotEmpty()) {
+        val s = next.removeFirst()
+        val node = nodeFromState(s)
 
-    private inline fun <S, T> traverse(
-        initState: S,
-        nextState: (S, V) -> S,
-        nodeFromState: (S) -> V,
-        finish: Pair<V, (S) -> T>?,
-        onEnd: (Set<V>) -> T
-    ): T {
-        val visited = mutableSetOf<V>()
-        val next = ArrayDeque<S>()
-        next += initState
+        if (node in visited) continue
+        visited += node
 
-        while (next.isNotEmpty()) {
-            val s = next.removeFirst()
-            val node = nodeFromState(s)
-
-            if (node in visited) continue
-            visited += node
-
-            if (finish != null && node == finish.first) {
-                return finish.second(s)
-            }
-
-            for (dst in edges[node]!!) {
-                if (dst !in visited) {
-                    next += nextState(s, dst)
-                }
-            }
+        if (finish != null && node == finish.first) {
+            return finish.second(s)
         }
 
-        return onEnd(visited)
+        for (dst in edges[node]!!) {
+            if (dst !in visited) {
+                next += nextState(s, dst)
+            }
+        }
     }
 
-    fun findPath(start: V, finish: V): Set<Pair<V, V>>? =
-        traverse(
-            listOf(start),
-            { path, dst -> path + dst },
-            { path -> path.last() },
-            finish to { path -> path.windowedPairs().toSet() },
-            { null })
+    return onEnd(visited)
+}
 
-    fun areConnected(start: V, finish: V): Boolean =
-        traverse(
-            start, { _, dst -> dst }, { it },
-            finish to { true },
-            { false })
+fun <V> Graph<V>.findPath(start: V, finish: V): Set<Pair<V, V>>? =
+    traverse(
+        listOf(start),
+        { path, dst -> path + dst },
+        { path -> path.last() },
+        finish to { path -> path.windowedPairs().toSet() },
+        { null })
 
-    fun findSccSize(start: V): Int =
-        traverse(
-            start, { _, dst -> dst }, { it },
-            null,
-            { it.size })
+fun <V> Graph<V>.areConnected(start: V, finish: V): Boolean =
+    traverse(
+        start, { _, dst -> dst }, { it },
+        finish to { true },
+        { false })
 
-    inline fun <T> withoutEdges(edges: Collection<Pair<V, V>>, action: () -> T): T {
+fun <V> Graph<V>.findSccSize(start: V): Int =
+    traverse(
+        start, { _, dst -> dst }, { it },
+        null,
+        { it.size })
+
+inline fun <V, T> Graph<V>.withoutEdges(edges: Collection<Pair<V, V>>, action: () -> T): T {
+    for ([s, d] in edges) {
+        this.edges[s]!! -= d
+        this.edges[d]!! -= s
+    }
+    try {
+        return action()
+    } finally {
         for ([s, d] in edges) {
-            this.edges[s]!! -= d
-            this.edges[d]!! -= s
-        }
-        try {
-            return action()
-        } finally {
-            for ([s, d] in edges) {
-                this.edges[s]!! += d
-                this.edges[d]!! += s
-            }
+            this.edges[s]!! += d
+            this.edges[d]!! += s
         }
     }
 }
