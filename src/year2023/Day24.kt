@@ -1,11 +1,7 @@
 package year2023
 
+import com.microsoft.z3.*
 import utils.*
-import java.util.concurrent.TimeUnit
-import kotlin.io.path.createTempFile
-import kotlin.io.path.pathString
-import kotlin.io.path.readText
-import kotlin.io.path.writeLines
 import kotlin.math.abs
 
 // Task description:
@@ -27,24 +23,6 @@ fun main() = runAoc {
             Stone(px x py x pz, vx x vy x vz)
         }
         return stones
-    }
-
-    fun runZ3Script(content: Sequence<String>): Result<Pair<String, String>> {
-        val z3PythonScript = createTempFile("aoc-script", ".py").apply {
-            writeLines(sequence {
-                yield("from z3 import *")
-                yieldAll(content)
-            })
-        }
-        val stdout = createTempFile("aoc-result", ".txt")
-        val stderr = createTempFile("aoc-error", ".txt")
-        val pb = ProcessBuilder("python3", z3PythonScript.pathString)
-            .redirectOutput(stdout.toFile())
-            .redirectError(stderr.toFile())
-        return runCatching {
-            pb.start().waitFor(5, TimeUnit.SECONDS)
-            stdout.readText().trim() to stderr.readText().trim()
-        }
     }
 
     solution1 {
@@ -96,39 +74,32 @@ fun main() = runAoc {
     }
 
     solution2 {
-        val check = runZ3Script(sequenceOf("print('it works')"))
-        check.exceptionOrNull()?.let {
-            printExtra(it)
-            return@solution2 ignoredAnswer("python z3 unavailable")
-        }
-        check.getOrThrow().let { [out, err] ->
-            if (out != "it works") {
-                if (out.isNotBlank()) printExtra("stdout:\n$out")
-                printExtra("stderr:\n$err")
-                return@solution2 ignoredAnswer("python z3 unavailable")
-            }
-        }
-
         val stones = parse()
 
         // No interest to solve algebra myself.
-        runZ3Script(sequence {
-            yield("from z3 import *")
-            yield("px,py,pz,vx,vy,vz = Reals('px py pz vx vy vz')")
-            yield("t1,t2,t3,t4 = Reals('t1 t2 t3 t4')")
-            yield("s = Solver()")
-            yield("s.add(")
+        with(Context()) { this.use { with(mkSolver()) {
+            val [px, py, pz, vx, vy, vz] = "px py pz vx vy vz".words().map { mkRealConst(it) }
+            val ts = (1..4).map { mkRealConst("t$it") }
+
             for ([idx, s] in stones.take(4).withIndex()) {
-                val t = "t${idx + 1}"
-                yield("${s.p.x} + (${s.v.x}) * $t == px + vx * $t ,")
-                yield("${s.p.y} + (${s.v.y}) * $t == py + vy * $t ,")
-                yield("${s.p.z} + (${s.v.z}) * $t == pz + vz * $t ,")
+                val t = ts[idx]
+
+                fun equation(p: Long, v: Long, rockP: RealExpr, rockV: RealExpr) {
+                    add(mkEq(
+                        mkAdd(mkReal(p), mkMul(mkReal(v), t)),
+                        mkAdd(rockP, mkMul(rockV, t))))
+                }
+
+                equation(s.p.x, s.v.x, px, vx)
+                equation(s.p.y, s.v.y, py, vy)
+                equation(s.p.z, s.v.z, pz, vz)
             }
-            yield(")")
-            yield("s.check()")
-            yield("m = s.model()")
-            yield("print(m[px].as_long() + m[py].as_long() + m[pz].as_long())")
-            yield("exit()")
-        }).getOrThrow().first.toLong()
+
+            val res = mkRealConst("res")
+            add(mkEq(res, mkAdd(px, py, pz)))
+            check(check() == Status.SATISFIABLE)
+            model.eval(res, true).toString()
+        }}}
+
     }
 }

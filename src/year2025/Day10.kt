@@ -1,11 +1,11 @@
 package year2025
 
+import com.microsoft.z3.*
 import utils.*
 import utils.Rat
 import utils.Rat.Companion.ONE
 import utils.Rat.Companion.ZERO
 import java.time.Instant
-import kotlin.collections.map
 
 // Task description:
 //   https://adventofcode.com/2025/day/10
@@ -21,7 +21,9 @@ fun main() = runAoc {
         """
     }
 
-    solution2("linear algebra") {
+    solution2("linear algebra, by hand") {
+        if (lines.size > 3) return@solution2 ignoredAnswer("it takes too long on real input, around 10 seconds")
+
         lines.sumOf { machineDesc ->
             // buttons = (3) (1,3) (2) (2,3) (0,2) (0,1)
             val buttons = machineDesc.substringAfter("] ").substringBefore(" {").split(" ").map { it.numbersAsInts() }
@@ -100,6 +102,35 @@ fun main() = runAoc {
             }
             check(curMin < Int.MAX_VALUE)
             curMin
+        }
+    }
+
+    solution2("linear algebra, z3") {
+        lines.sumOf { machineDesc ->
+            // buttons = (3) (1,3) (2) (2,3) (0,2) (0,1)
+            val buttons = machineDesc.substringAfter("] ").substringBefore(" {").split(" ").map { it.numbersAsInts() }
+            // targetState = {3,5,4,7}
+            val targetState = machineDesc.substringAfter("{").numbersAsInts().toIntArray()
+
+            with(Context()) { this.use { with(mkOptimize()) {
+                val presses = buttons.indices.map { mkIntConst("p$it") }
+                presses.forEach { p ->
+                    Add(mkGe(p, mkReal(0)))
+                }
+                targetState.forEachIndexed { i, value ->
+                    val rhsTerms = buttons.zip(presses).mapNotNull { [b, p] -> if (i in b) p else null }
+                    Add(mkEq(
+                        mkReal(value),
+                        mkAdd(*rhsTerms.toTypedArray())
+                    ))
+                }
+
+                val res = mkRealConst("res")
+                Add(mkEq(res, mkAdd(*presses.toTypedArray())))
+                MkMinimize(res)
+                check(Check() == Status.SATISFIABLE)
+                model.eval(res, true).toString().toInt()
+            }}}
         }
     }
 

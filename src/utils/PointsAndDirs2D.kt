@@ -31,6 +31,15 @@ value class Point(private val hiRowLoCol: Long) {
 
     operator fun plus(that: Point): Point =
         (this.i + that.i) x (this.j + that.j)
+
+    operator fun minus(that: Point): Point =
+        (this.i - that.i) x (this.j - that.j)
+
+    operator fun times(that: Int): Point =
+        (this.i * that) x (this.j * that)
+
+    infix fun divExact(that: Int): Point =
+        (this.i divExact that) x (this.j divExact that)
 }
 
 infix fun Int.x(that: Int) = Point(this, that)

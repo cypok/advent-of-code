@@ -35,6 +35,7 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     implementation("io.arrow-kt:arrow-core:2.3.0.1")
     implementation("io.arrow-kt:arrow-fx-coroutines:2.3.0.1")
+    implementation("tools.aqua:z3-turnkey:5.3.3")
 }
 
 application {
@@ -47,6 +48,10 @@ application {
             "-Pyear=YYYY and -Pday=DD should be set"
         }
     )
+}
+
+tasks.withType<JavaExec>().configureEach {
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
 
 tasks.named<Test>("test") {

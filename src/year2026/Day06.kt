@@ -62,7 +62,7 @@ fun main() = runAoc {
         val cornerA = corners.first()
         val stepsFromCornerA = stepsToReachVertices(cornerA)
         val maxDist = stepsFromCornerA.values.max()
-        val size = maxDist exactDiv 2
+        val size = maxDist divExact 2
 
         if (isPart1) {
             // Center point is the only common point reachable in less than size steps from all corners.
@@ -84,8 +84,8 @@ fun main() = runAoc {
             val stepsFromCornerB = stepsToReachVertices(cornerB)
             val stepsFromCornerC = stepsToReachVertices(cornerC)
 
-            fun distAC(p: Int): Int = (stepsFromCornerA[p]!! + stepsFromCornerC[p]!! - size) exactDiv 2
-            fun distAB(p: Int): Int = (stepsFromCornerA[p]!! + stepsFromCornerB[p]!! - size) exactDiv 2
+            fun distAC(p: Int): Int = (stepsFromCornerA[p]!! + stepsFromCornerC[p]!! - size) divExact 2
+            fun distAB(p: Int): Int = (stepsFromCornerA[p]!! + stepsFromCornerB[p]!! - size) divExact 2
 
             // distances from points to edges AC & AB
             val distP1AC = distAC(1)
@@ -129,11 +129,6 @@ fun main() = runAoc {
             "${coordQ.i},${coordQ.j}"
         }
     }
-}
-
-private infix fun Int.exactDiv(div: Int): Int {
-    require(this % div == 0)
-    return this / div
 }
 
 private inline val Int.abs: Int get() = absoluteValue

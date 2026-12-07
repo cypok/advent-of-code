@@ -17,6 +17,11 @@ fun String.md5() = BigInteger(1, MessageDigest.getInstance("MD5").digest(toByteA
     .toString(16)
     .padStart(32, '0')
 
+infix fun Int.divExact(div: Int): Int {
+    require(this % div == 0)
+    return this / div
+}
+
 // Inspired by Iterable.sumOf()
 inline fun <T> Iterable<T>.productOf(selector: (T) -> Long): Long =
     asSequence().productOf(selector)
