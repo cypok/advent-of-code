@@ -98,6 +98,7 @@ fun main() = runAoc {
                 }
 
                 val bestForSteps = mutableMapOf<Int, Int>()
+                val bestForRobots = mutableMapOf<List<Point>, Int>()
 
                 val toVisit = PriorityQueue<State>(Comparator.comparing { it.order })
                 toVisit += State(robotStartPositions, 0)
@@ -108,10 +109,22 @@ fun main() = runAoc {
                     val steps = state.steps
 
                     if (state.sumDistance == 0) {
+                        println()
+                        println(map.toAsciiArt(' '))
+                        println(steps)
                         return@productOf steps.toLong()
                     }
 
                     if (true) {
+                        val best = bestForRobots[robots] ?: Int.MAX_VALUE
+                        if (steps > best) {
+                            continue
+                        } else if (steps < best) {
+                            bestForRobots[robots] = steps
+                        }
+                    }
+
+                    if (false) {
                         val best = bestForSteps[steps] ?: Int.MAX_VALUE
                         if (state.sumDistance / 3 > best) {
                             continue
