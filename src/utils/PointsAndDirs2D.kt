@@ -1,5 +1,6 @@
 package utils
 
+import utils.Dir.*
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.sequences.toList
@@ -69,13 +70,38 @@ enum class Dir {
     }
 }
 
-class Array2D<T>(private val data: Array<Array<T>>) {
+enum class Pipe(val ch: Char, dir1: Dir, dir2: Dir, val asciiBoxChar: Char) {
+    UD('|', UP,    DOWN,  ASCII.BOX_UD),
+    LR('-', LEFT,  RIGHT, ASCII.BOX_LR),
+    RD('F', RIGHT, DOWN,  ASCII.BOX_RD),
+    LD('7', LEFT,  DOWN,  ASCII.BOX_LD),
+    RU('L', RIGHT, UP,    ASCII.BOX_RU),
+    LU('J', LEFT,  UP,    ASCII.BOX_LU),
+    ;
+
+    val dirs = setOf(dir1, dir2)
+
+    companion object {
+        fun fromChar(ch: Char): Pipe =
+            entries.find { it.ch == ch }!!
+    }
+}
+
+class Array2D<T>(private val data: Array<Array<T>>) : Cloneable {
 
     val height: Int = data.size
     val width: Int = data[0].size
 
     init {
         check(data.all { it.size == width })
+    }
+
+    public override fun clone(): Array2D<T> {
+        val clonedData = data.clone()
+        for (i in clonedData.indices) {
+            clonedData[i] = clonedData[i].clone()
+        }
+        return Array2D(clonedData)
     }
 
     operator fun contains(pos: Point): Boolean =

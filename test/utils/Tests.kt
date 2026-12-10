@@ -73,6 +73,17 @@ class Tests {
     }
 
     @Test
+    fun testArray2DClone() {
+        val base = Array2D.of(2, 4) { i, j -> (i + 1) * (j + 1) }
+        assertEquals(8, base[1, 3])
+        val cloned = base.clone()
+        assertEquals(8, cloned[1, 3])
+        cloned[1, 3] = 88
+        assertEquals(88, cloned[1, 3])
+        assertEquals(8, base[1, 3])
+    }
+
+    @Test
     fun testArray2DWide() {
         val map = Array2D.fromLines( """
             abcd

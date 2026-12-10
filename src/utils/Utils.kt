@@ -233,4 +233,15 @@ fun arithOpByChar(ch: String): (Long, Long) -> Long =
 
 fun shouldNotReachHere(): Nothing = error("should not reach here")
 
-const val FULL_BLOCK = '█'
+object ASCII {
+    const val FULL_BLOCK = '█'
+    const val MIDDLE_DOT = '·'
+
+    // BOX DRAWINGS LIGHT characters:
+    const val BOX_RD = '┌'
+    const val BOX_LD = '┐'
+    const val BOX_RU = '└'
+    const val BOX_LU = '┘'
+    const val BOX_LR = '─'
+    const val BOX_UD = '│'
+}

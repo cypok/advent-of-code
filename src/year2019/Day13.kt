@@ -20,7 +20,7 @@ fun main() = runAoc {
     @Suppress("LocalVariableName")
     solution {
         val EMPTY = ' '
-        val WALL = FULL_BLOCK
+        val WALL = ASCII.FULL_BLOCK
         val BLOCK = '#'
         val PADDLE = '='
         val BALL = 'o'

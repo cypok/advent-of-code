@@ -19,7 +19,7 @@ fun main() = runAoc {
     @Suppress("LocalVariableName")
     solution {
         val EMPTY = ' '
-        val ROCK = FULL_BLOCK
+        val ROCK = ASCII.FULL_BLOCK
         val SAND = 'o'
 
         val rockPaths = lines.map { it.numbersAsInts(). disjointPairs() }

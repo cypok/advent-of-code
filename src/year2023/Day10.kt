@@ -1,7 +1,6 @@
 package year2023
 
 import utils.*
-import utils.Array2D
 import year2023.AreaState.*
 
 @Suppress("DEPRECATION")
@@ -17,25 +16,13 @@ private fun solve(input: List<String>): Pair<Long, Long> {
     }
 }
 
-private val pipes = mapOf(
-    '|' to setOf(Dir.UP, Dir.DOWN),
-    '-' to setOf(Dir.LEFT, Dir.RIGHT),
-    'L' to setOf(Dir.UP, Dir.RIGHT),
-    'J' to setOf(Dir.UP, Dir.LEFT),
-    '7' to setOf(Dir.DOWN, Dir.LEFT),
-    'F' to setOf(Dir.DOWN, Dir.RIGHT),
-)
-
-private fun parsePipe(ch: Char): Set<Dir> =
-    pipes[ch].orEmpty()
-
 private fun startAt(map: Array2D<Char>, startRow: Int, startCol: Int): Pair<Long, Long> {
     val borderMap = Array2D.ofBooleans(map.height, map.width, false)
     for (dir in Dir.entries) {
         followPipes(map, borderMap, startRow, startCol, dir, 0, allowInvalid = true)?.let { [length, returnDir] ->
             val maxDist = (length + 1) / 2
             val startDirs = setOf(dir, returnDir.opposite)
-            val startPipe = pipes.entries.find { it.value == startDirs }!!.key
+            val startPipe = Pipe.entries.find { it.dirs == startDirs }!!.ch
             val area = calcInsideArea(map, borderMap, startPipe)
             return Pair(maxDist, area)
         }
@@ -65,7 +52,7 @@ private tailrec fun followPipes(
         return Pair(length, dir)
     }
 
-    val nextOutDirs = parsePipe(cell)
+    val nextOutDirs = Pipe.fromChar(cell).dirs
     val dirAsOut = dir.opposite
     if (dirAsOut !in nextOutDirs) {
         assert(allowInvalid)

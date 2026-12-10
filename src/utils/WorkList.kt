@@ -17,6 +17,7 @@ class WorkList<E> : Iterator<E> {
     override fun hasNext(): Boolean = data.isNotEmpty()
 
     operator fun plusAssign(e: E) { data += e }
+    operator fun plusAssign(e: Iterable<E>) { data += e }
 
     fun asSequence(): Sequence<E> = Sequence { this }
 }

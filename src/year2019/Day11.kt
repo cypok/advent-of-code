@@ -21,7 +21,7 @@ fun main() = runAoc {
         }
 
         val B = ' '
-        val W = FULL_BLOCK
+        val W = ASCII.FULL_BLOCK
 
         fun c2l(v: Char): Long =
             when (v) {
