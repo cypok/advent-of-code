@@ -48,7 +48,7 @@ fun main() = runAoc {
             val start = g.vertices.random(rng)
             val finish = g.vertices.random(rng)
             val path = g.findPath(start, finish)!!.map { it.sorted() }
-            frequentEdges.addAll(path)
+            frequentEdges += path
             if (frequentEdges.uniqueCount >= 3 && i % 10 == 0) {
                 val cutEdges = frequentEdges.grouped.sortedByDescending { it.count }.map { it.elem }.take(3).toList()
                 g.withoutEdges(cutEdges) {

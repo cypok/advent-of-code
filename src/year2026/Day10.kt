@@ -38,63 +38,80 @@ fun main() = runAoc {
         """
     }
 
-    solution1 {
+    solution {
         lines.splitByEmptyLines().productOf { regionLines ->
             val map = Array2D.fromLines(regionLines)
 
-            fun distanceToShelter(from: Point): Int {
-                val visited = mutableMapOf<Point, Int>()
-                val toVisit = WorkList(from to 0)
-                for ([pos, dist] in toVisit) {
-                    val already = visited.put(pos, dist)
-                    if (already != null) {
-                        assert(already <= dist)
-                        continue
-                    }
+            val UNREACHABLE = Int.MAX_VALUE
+            val distances = Array2D.ofInts(map.height, map.width, UNREACHABLE)
+
+            for (shelterPos in map.findAll('S')) {
+                check(distances[shelterPos] == UNREACHABLE) { "areas are separated" }
+                distances[shelterPos] = 0
+                val toVisit = WorkList(shelterPos)
+                for (pos in toVisit) {
+                    val dist = distances[pos].also { assert(it < UNREACHABLE) }
+                    val ndist = (dist + 1).also { assert(it < UNREACHABLE) }
                     for (nd in Dir.entries) {
                         val np = pos.moveInDir(nd)
-                        val nch = map.getOrNull(np)
-                        val ndist = dist + 1
-                        if (nch == 'S') return ndist
-                        if (nch == '.') {
-                            toVisit += np to ndist
+                        val nch = map.getOrNull(np) ?: continue
+                        if (nch != '#' && distances[np] > ndist) {
+                            distances[np] = ndist
+                            toVisit += np
                         }
                     }
                 }
-                shouldNotReachHere()
             }
 
-            fun checkDistanceToShelter2(pos: Point, dist: Int, visited: MutableSet<Point>, answer: Int) {
-                //if (map[pos] == 'S') {
-                //    check(dist == answer)
-                //    return
-                //}
-                visited.add(pos).also { assert(it) }
-                try {
+            val robotStartPositions = map.findAll('@')
+            if (isPart1) {
+                robotStartPositions.sumOf { distances[it].toLong() }
 
-                    for (nd in Dir.entries) {
-                        val np = pos.moveInDir(nd)
-                        if (np in visited) continue
-                        val nch = map.getOrNull(np)
-                        val ndist = dist + 1
-                        if (nch == 'S') {
-                            check(ndist == answer)
-                            return
-                        }
-                        if (nch == '.') {
-                            checkDistanceToShelter2(np, ndist, visited, answer)
-                            return
-                        }
-                    }
-                } finally {
-                    visited.remove(pos).also { assert(it) }
+            } else {
+                fun goodDirs(robot: Point): Set<Dir> {
+                    val curDist = distances[robot]
+                    return Dir.entries.filter { dir ->
+                        distances[robot.moveInDir(dir)] < curDist
+                    }.toSet()
                 }
-            }
 
-            map.valuesIndexed.filter { it.first == '@' }.sumOf { [_, robotPos] ->
-                val d1 = distanceToShelter(robotPos)
-                checkDistanceToShelter2(robotPos, 0, mutableSetOf(), d1)
-                d1.toLong()
+                fun moveRobot(robot: Point, dir: Dir): Point {
+                    return robot.moveInDir(dir)
+                        .takeIf { map[it] != '#' }
+                        ?: robot
+                }
+
+                tailrec fun tryGoToShelterByPopularDir(robots: List<Point>, lastDir: Dir, steps: Int): Int {
+                    if (robots.all { distances[it] == 0 }) return steps
+                    robots.forEach { map[it] = if (distances[it] == 0) '$' else '*' }
+
+                    val dirs = MultiSet<Dir>()
+                    for (r in robots) {
+                        dirs += goodDirs(r)
+                    }
+                    dirs.remove(lastDir.opposite, robots.size.toLong())
+                    val notSoBadDir = dirs.grouped.maxBy { it.count }.elem
+                    val dir = notSoBadDir
+
+                    robots.forEach { map[it] = if (distances[it] == 0) 'S' else '.' }
+                    return tryGoToShelterByPopularDir(robots.map { moveRobot(it, dir) }, dir, steps + 1)
+                }
+
+                tailrec fun tryGoToShelterByLastRobot(robots: List<Point>, lastDir: Dir, steps: Int): Int {
+                    if (robots.all { distances[it] == 0 }) return steps
+                    robots.forEach { map[it] = if (distances[it] == 0) '$' else '*' }
+
+                    val last = robots.maxBy { distances[it] }
+                    val dir = goodDirs(last).single()
+
+                    robots.forEach { map[it] = if (distances[it] == 0) 'S' else '.' }
+                    return tryGoToShelterByLastRobot(robots.map { moveRobot(it, dir) }, dir, steps + 1)
+                }
+
+                val initDir = Dir.DOWN
+                check(robotStartPositions.all { map[it.moveInDir(initDir.opposite)] == '#' })
+
+                tryGoToShelterByLastRobot(robotStartPositions.toList(), initDir, 0).toLong()
             }
         }
     }

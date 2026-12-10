@@ -198,11 +198,13 @@ class Array2D<T>(private val data: Array<Array<T>>) : Cloneable {
     fun find(ch: T): Point = find { it == ch }
 
     fun find(predicate: (T) -> Boolean): Point =
+        findAll(predicate).single()
+
+    fun findAll(ch: T): Sequence<Point> = findAll { it == ch }
+
+    fun findAll(predicate: (T) -> Boolean): Sequence<Point> =
         valuesIndexed
             .mapNotNull { [ch, pos] -> pos.takeIf { predicate(ch) } }
-            .toList()
-            .also { check(it.size == 1) { it } }
-            .first()
 
     fun sumOf(selector: (T) -> Long): Long =
         data.sumOf { it.sumOf(selector) }

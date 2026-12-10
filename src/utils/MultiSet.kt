@@ -15,8 +15,16 @@ class MultiSet<E>() {
         data[elem] = Math.addExact(get(elem), count)
     }
 
+    operator fun plusAssign(elem: E) {
+        add(elem)
+    }
+
     fun addAll(elems: Collection<E>) {
         elems.forEach { add(it) }
+    }
+
+    operator fun plusAssign(elems: Collection<E>) {
+        addAll(elems)
     }
 
     fun remove(elem: E, count: Long = 1L) {
