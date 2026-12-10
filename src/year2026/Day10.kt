@@ -1,6 +1,7 @@
 package year2026
 
 import utils.*
+import java.util.PriorityQueue
 
 // Task description:
 //   https://adventofcode.com/2026/day/10
@@ -63,55 +64,83 @@ fun main() = runAoc {
                 }
             }
 
-            val robotStartPositions = map.findAll('@')
+            val robotStartPositions = map.findAll('@').toList()
             if (isPart1) {
                 robotStartPositions.sumOf { distances[it].toLong() }
 
             } else {
-                fun goodDirs(robot: Point): Set<Dir> {
-                    val curDist = distances[robot]
-                    return Dir.entries.filter { dir ->
-                        distances[robot.moveInDir(dir)] < curDist
-                    }.toSet()
-                }
-
                 fun moveRobot(robot: Point, dir: Dir): Point {
                     return robot.moveInDir(dir)
                         .takeIf { map[it] != '#' }
                         ?: robot
                 }
 
-                tailrec fun tryGoToShelterByPopularDir(robots: List<Point>, lastDir: Dir, steps: Int): Int {
-                    if (robots.all { distances[it] == 0 }) return steps
-                    robots.forEach { map[it] = if (distances[it] == 0) '$' else '*' }
-
-                    val dirs = MultiSet<Dir>()
-                    for (r in robots) {
-                        dirs += goodDirs(r)
+                if (false) {
+                    val robots = robotStartPositions.toMutableList()
+                    for ([step, dir] in "RRRLDLLDDDDRRDDRRRRUULLLUURRRRDDDD".map { Dir.fromChar(it) }.withIndex()) {
+                        val oldSum = robots.sumOf { distances[it] }
+                        for (i in robots.indices) {
+                            val oldDist = distances[robots[i]]
+                            robots[i] = moveRobot(robots[i], dir)
+                            val newDist = distances[robots[i]]
+                        }
+                        val newSum = robots.sumOf { distances[it] }
+                        printExtra("#$step, $oldSum -> $newSum")
+                        printExtra("")
                     }
-                    dirs.remove(lastDir.opposite, robots.size.toLong())
-                    val notSoBadDir = dirs.grouped.maxBy { it.count }.elem
-                    val dir = notSoBadDir
 
-                    robots.forEach { map[it] = if (distances[it] == 0) 'S' else '.' }
-                    return tryGoToShelterByPopularDir(robots.map { moveRobot(it, dir) }, dir, steps + 1)
+                    if (true) return@productOf 1
                 }
 
-                tailrec fun tryGoToShelterByLastRobot(robots: List<Point>, lastDir: Dir, steps: Int): Int {
-                    if (robots.all { distances[it] == 0 }) return steps
-                    robots.forEach { map[it] = if (distances[it] == 0) '$' else '*' }
-
-                    val last = robots.maxBy { distances[it] }
-                    val dir = goodDirs(last).single()
-
-                    robots.forEach { map[it] = if (distances[it] == 0) 'S' else '.' }
-                    return tryGoToShelterByLastRobot(robots.map { moveRobot(it, dir) }, dir, steps + 1)
+                data class State(val robots: List<Point>, val steps: Int) {
+                    val sumDistance = robots.sumOf { distances[it] }
+                    val order = steps * 2 + sumDistance
                 }
 
-                val initDir = Dir.DOWN
-                check(robotStartPositions.all { map[it.moveInDir(initDir.opposite)] == '#' })
+                val bestForSteps = mutableMapOf<Int, Int>()
 
-                tryGoToShelterByLastRobot(robotStartPositions.toList(), initDir, 0).toLong()
+                val toVisit = PriorityQueue<State>(Comparator.comparing { it.order })
+                toVisit += State(robotStartPositions, 0)
+
+                while (true) {
+                    val state = toVisit.remove()
+                    val robots = state.robots
+                    val steps = state.steps
+
+                    if (state.sumDistance == 0) {
+                        return@productOf steps.toLong()
+                    }
+
+                    if (true) {
+                        val best = bestForSteps[steps] ?: Int.MAX_VALUE
+                        if (state.sumDistance / 3 > best) {
+                            continue
+                        } else if (state.sumDistance < best) {
+                            bestForSteps[steps] = state.sumDistance
+                        }
+                    }
+
+                    if (false) {
+                        val goodDirs = buildSet {
+                            for (robot in robots) {
+                                val curDist = distances[robot]
+                                for (dir in Dir.entries) {
+                                    if (distances[robot.moveInDir(dir)] < curDist) {
+                                        this += dir
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    for (dir in Dir.entries) {
+                        val robotsMoved = robots.map { moveRobot(it, dir) }
+                        if (robotsMoved != robots) {
+                            toVisit += State(robotsMoved, steps + 1)
+                        }
+                    }
+                }
+                shouldNotReachHere()
             }
         }
     }
