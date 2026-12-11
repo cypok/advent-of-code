@@ -26,67 +26,82 @@ fun main() = runAoc {
     }
 
     solution1 {
-        var acc = 2026L
-        for (line in lines) {
-            val ws = line.words()
-            //printExtra("acc = $acc,   $line")
-            if (ws.getOrNull(5) == "if") {
-                val arg = ws[8].toLong()
-                val cond = when (ws[7]) {
-                    "<" -> acc < arg
-                    ">" -> acc > arg
-                    else -> error(ws[7])
-                }
-                if (!cond) continue
-            }
-            acc = if (ws[2] == "acc") {
-                val arg = ws[4].toLong()
-                check(ws[3] == "+")
-                Math.addExact(arg, acc)
-            } else {
-                check(ws[3] == "-")
-                check(ws[4] == "acc")
-                val arg = ws[2].toLong()
-                Math.subtractExact(arg, acc)
-            }
-        }
-        acc
+        parseInstructions().fold(2026L) { acc, instr -> instr.fwd(acc) }
     }
 
-    solution2 {
-        var accs = setOf(2026L)
-        for (line in lines.reversed()) {
-            val ws = line.words()
-            val newAccs = mutableSetOf<Long>()
-            for (acc in accs) {
-                val prevAcc = if (ws[2] == "acc") {
-                    val arg = ws[4].toLong()
-                    check(ws[3] == "+")
-                    Math.subtractExact(acc, arg)
-                } else {
-                    check(ws[3] == "-")
-                    check(ws[4] == "acc")
-                    val arg = ws[2].toLong()
-                    Math.subtractExact(arg, acc)
+    solution2("straight-forward") {
+        parseInstructions().asReversed().fold(setOf(2026L)) { accs, instr ->
+            if (accs.size > 1_000_000) return@solution2 ignoredAnswer("too big for this approach")
+            buildSet {
+                for (acc in accs) {
+                    if (!instr.cond(acc)) this += acc
+
+                    val prevAcc = instr.bwdImpl(acc)
+                    if (instr.cond(prevAcc)) this += prevAcc
                 }
-
-                fun cond(a: Long): Boolean =
-                    if (ws.getOrNull(5) == "if") {
-                        val arg = ws[8].toLong()
-                        when (ws[7]) {
-                            "<" -> a < arg
-                            ">" -> a > arg
-                            else -> error(ws[7])
-                        }
-                    } else {
-                        true
-                    }
-
-                if (!cond(acc)) newAccs += acc
-                if (cond(prevAcc)) newAccs += prevAcc
             }
-            accs = newAccs
+        }.size
+    }
+}
+
+private enum class Cmp {
+    LT, GT;
+
+    operator fun invoke(a: Long, b: Long): Boolean {
+        return when (this) {
+            LT -> a < b
+            GT -> a > b
         }
-        accs.size
+    }
+}
+
+private data class Cond(val op: Cmp, val value: Long) {
+    operator fun invoke(v: Long): Boolean = op(v, value)
+}
+
+private sealed class Instr {
+    fun cond(v: Long) = cond?.let { it(v) } ?: true
+    fun fwd(v: Long): Long = if (cond(v)) fwdImpl(v) else v
+
+    protected abstract val cond: Cond?
+    protected abstract fun fwdImpl(v: Long): Long
+    abstract fun bwdImpl(v: Long): Long
+}
+
+private data class Add(val arg: Long, override val cond: Cond?) : Instr() {
+    override fun fwdImpl(v: Long): Long = Math.addExact(arg, v)
+    override fun bwdImpl(v: Long): Long = Math.subtractExact(v, arg)
+}
+
+private data class Sub(val arg: Long, override val cond: Cond?) : Instr() {
+    override fun fwdImpl(v: Long): Long = Math.subtractExact(arg, v)
+    override fun bwdImpl(v: Long): Long = Math.subtractExact(arg, v)
+}
+
+
+private fun SolutionContext.parseInstructions(): List<Instr> {
+    return lines.map { line ->
+        val ws = line.words()
+        val cond = if (ws.getOrNull(5) == "if") {
+            Cond(
+                when (val c = ws[7]) {
+                    "<" -> Cmp.LT
+                    ">" -> Cmp.GT
+                    else -> error(c)
+                },
+                ws[8].toLong())
+        } else {
+            null
+        }
+        if (ws[2] == "acc") {
+            val arg = ws[4].toLong()
+            check(ws[3] == "+")
+            Add(arg, cond)
+        } else {
+            check(ws[3] == "-")
+            check(ws[4] == "acc")
+            val arg = ws[2].toLong()
+            Sub(arg, cond)
+        }
     }
 }
