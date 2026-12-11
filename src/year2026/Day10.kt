@@ -69,10 +69,14 @@ fun main() = runAoc {
                 robotStartPositions.sumOf { distances[it].toLong() }
 
             } else {
-                fun moveRobot(robot: Point, dir: Dir): Point {
-                    return robot.moveInDir(dir)
-                        .takeIf { map[it] != '#' }
-                        ?: robot
+                fun moveRobot(robot: Point, dir: Dir, steps: Int = 1): Point {
+                    var p = robot
+                    repeat(steps) {
+                        val n = p.moveInDir(dir)
+                        if (map[n] == '#') return p
+                        p = n
+                    }
+                    return p
                 }
 
                 if (false) {
@@ -92,30 +96,30 @@ fun main() = runAoc {
                     if (true) return@productOf 1
                 }
 
-                data class State(val robots: List<Point>, val steps: Int) {
-                    val sumDistance = robots.sumOf { distances[it] }
-                    val order = steps * 2 + sumDistance
+                data class State(val robots: List<Point>, val steps: Int, val prev: State?) {
+                    val maxDistance = robots.maxOf { distances[it] }
+                    val order = steps + maxDistance
                 }
 
                 val bestForSteps = mutableMapOf<Int, Int>()
                 val bestForRobots = mutableMapOf<List<Point>, Int>()
 
                 val toVisit = PriorityQueue<State>(Comparator.comparing { it.order })
-                toVisit += State(robotStartPositions, 0)
+                toVisit += State(robotStartPositions, 0, null)
 
                 while (true) {
                     val state = toVisit.remove()
                     val robots = state.robots
                     val steps = state.steps
 
-                    if (state.sumDistance == 0) {
+                    if (state.maxDistance == 0) {
                         println()
-                        println(map.toAsciiArt(' '))
+                        //println(map.toAsciiArt(' '))
                         println(steps)
                         return@productOf steps.toLong()
                     }
 
-                    if (true) {
+                    if (false) {
                         val best = bestForRobots[robots] ?: Int.MAX_VALUE
                         if (steps > best) {
                             continue
@@ -126,10 +130,10 @@ fun main() = runAoc {
 
                     if (false) {
                         val best = bestForSteps[steps] ?: Int.MAX_VALUE
-                        if (state.sumDistance / 3 > best) {
+                        if (state.maxDistance / 3 > best) {
                             continue
-                        } else if (state.sumDistance < best) {
-                            bestForSteps[steps] = state.sumDistance
+                        } else if (state.maxDistance < best) {
+                            bestForSteps[steps] = state.maxDistance
                         }
                     }
 
@@ -147,10 +151,32 @@ fun main() = runAoc {
                     }
 
                     for (dir in Dir.entries) {
-                        val robotsMoved = robots.map { moveRobot(it, dir) }
-                        if (robotsMoved != robots) {
-                            toVisit += State(robotsMoved, steps + 1)
+                        var tunnelMoves = Int.MAX_VALUE
+                        var anyMove = false
+                        for (r in robots) {
+                            var s = 0
+                            var prev = r
+                            while (true) {
+                                val next = moveRobot(prev, dir)
+                                if (next == prev) {
+                                    if (tunnelMoves > s) {
+                                        tunnelMoves = s
+                                    }
+                                    break
+                                }
+                                anyMove = true
+                                s++
+                                if (s >= tunnelMoves) break
+                                if (map[next.moveInDir(dir.left)] != '#' || map[next.moveInDir(dir.right)] != '#') {
+                                    tunnelMoves = s
+                                    break
+                                }
+                                prev = next
+                            }
                         }
+                        if (!anyMove) continue
+                        val toMove = if (tunnelMoves > 0) tunnelMoves else 1
+                        toVisit += State(robots.map { moveRobot(it, dir, toMove) }, steps + toMove, state)
                     }
                 }
                 shouldNotReachHere()
