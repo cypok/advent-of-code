@@ -125,7 +125,7 @@ private class Ranges(private val borders: MutableList<Long>) {
     operator fun plusAssign(r: LongRange) {
         val il = borders.binarySearch(r.left).let { if (it >= 0) it else it.inv() }
         val ir = borders.binarySearch(r.right).let { if (it >= 0) it else it.inv() }
-        if (il
+        //if (il
     }
 
     fun toList(): List<LongRange> =
